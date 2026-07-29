@@ -7,7 +7,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<!-- Leaflet CSS for maps -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
   :root {
@@ -24,6 +23,8 @@
     --neap: #4ecdc4;
     --best: #ffe66d;
     --success: #4ecdc4;
+    --warning: #ffd93d;
+    --danger: #ff6b6b;
   }
   * {
     box-sizing: border-box;
@@ -58,6 +59,77 @@
     font-size: 14px;
     letter-spacing: 0.05em;
   }
+
+  /* Notification */
+  .notification {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--panel);
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    padding: 16px 24px;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    gap: 16px;
+    max-width: 500px;
+    width: 90%;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+    animation: slideDown 0.5s ease;
+  }
+  .notification.show {
+    display: flex;
+  }
+  .notification .icon {
+    font-size: 28px;
+  }
+  .notification .message {
+    flex: 1;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .notification .message strong {
+    color: var(--gold);
+  }
+  .notification .btn-group {
+    display: flex;
+    gap: 8px;
+  }
+  .notification .btn-group button {
+    padding: 6px 16px;
+    border: none;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .notification .btn-group button:hover {
+    opacity: 0.8;
+  }
+  .notification .btn-group .btn-primary {
+    background: var(--gold);
+    color: var(--bg);
+  }
+  .notification .btn-group .btn-secondary {
+    background: var(--dim);
+    color: var(--text);
+  }
+  .notification .btn-group .btn-close {
+    background: transparent;
+    color: var(--muted);
+    font-size: 18px;
+    padding: 0 8px;
+  }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+
   .controls {
     max-width: 1000px;
     margin: 20px auto;
@@ -100,6 +172,1161 @@
     font-family: 'JetBrains Mono', monospace;
     font-weight: 600;
     font-size: 13px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .controls button:hover {
+    opacity: 0.8;
+  }
+  .controls .location-status {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .controls .location-status .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .controls .location-status .dot.active {
+    background: var(--success);
+  }
+  .controls .location-status .dot.inactive {
+    background: var(--danger);
+    animation: pulse 1s infinite;
+  }
+  .controls .location-status .dot.searching {
+    background: var(--warning);
+    animation: pulse 0.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* Search Container */
+  .search-container {
+    max-width: 1000px;
+    margin: -10px auto 15px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 18px;
+  }
+  .search-container input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    min-width: 100px;
+  }
+  .search-container input:focus {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+  .search-container button {
+    background: var(--gold);
+    border: none;
+    color: var(--bg);
+    padding: 8px 20px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+  }
+  .search-container button:hover {
+    opacity: 0.8;
+  }
+  .search-results {
+    max-width: 1000px;
+    margin: 0 auto 15px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+    display: none;
+  }
+  .search-results.show {
+    display: block;
+  }
+  .search-results .result-item {
+    padding: 10px 18px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--line);
+    transition: background 0.2s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .search-results .result-item:hover {
+    background: var(--dim);
+  }
+  .search-results .result-item .name {
+    font-size: 13px;
+    color: var(--text);
+  }
+  .search-results .result-item .coords {
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .search-results .result-item .distance {
+    font-size: 10px;
+    color: var(--gold);
+  }
+
+  .stats {
+    max-width: 1000px;
+    margin: 20px auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+  }
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .stat-card .label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .stat-card .value {
+    font-size: 20px;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+  .stat-card .value.spring { color: var(--spring); }
+  .stat-card .value.neap { color: var(--neap); }
+  .stat-card .value.best { color: var(--best); }
+  .stat-card .value.location { color: var(--gold); font-size: 14px; }
+
+  .legend {
+    max-width: 1000px;
+    margin: 10px auto 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .legend-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+  }
+  .legend-dot.spring { background: var(--spring); }
+  .legend-dot.neap { background: var(--neap); }
+  .legend-dot.best { background: var(--best); }
+
+  .moon-phase-indicator {
+    max-width: 1000px;
+    margin: 0 auto 20px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .moon-phase-indicator svg {
+    width: 48px;
+    height: 48px;
+  }
+  .moon-phase-indicator .info {
+    text-align: center;
+  }
+  .moon-phase-indicator .info .phase-name {
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .moon-phase-indicator .info .detail {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .map-container {
+    max-width: 1000px;
+    margin: 0 auto 20px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--panel);
+  }
+  #map {
+    height: 350px;
+    width: 100%;
+  }
+  .leaflet-control-zoom {
+    border: 1px solid var(--line) !important;
+  }
+  .leaflet-control-zoom a {
+    background: var(--panel) !important;
+    color: var(--text) !important;
+    border-color: var(--line) !important;
+  }
+  .leaflet-popup-content-wrapper {
+    background: var(--panel) !important;
+    color: var(--text) !important;
+    border: 1px solid var(--line);
+  }
+  .leaflet-popup-tip {
+    background: var(--panel) !important;
+  }
+
+  main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 0 40px;
+  }
+
+  .tide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  .tide-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px 16px 16px;
+    transition: border-color 0.3s;
+  }
+  .tide-card.spring-tide {
+    border-color: var(--spring);
+  }
+  .tide-card.neap-tide {
+    border-color: var(--neap);
+  }
+  .tide-card.best-day {
+    border-color: var(--best);
+  }
+
+  .tide-card .date-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .tide-card .date-header .date {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--bright);
+  }
+  .tide-card .date-header .badge {
+    font-size: 9px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+  }
+  .badge.spring {
+    background: var(--spring);
+    color: #fff;
+  }
+  .badge.neap {
+    background: var(--neap);
+    color: #000;
+  }
+  .badge.best {
+    background: var(--best);
+    color: #000;
+  }
+
+  .tide-card .tide-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 12px;
+  }
+  .tide-card .tide-row .time {
+    color: var(--muted);
+  }
+  .tide-card .tide-row .height {
+    font-weight: 500;
+  }
+  .tide-card .tide-row .height.high {
+    color: var(--spring);
+  }
+  .tide-card .tide-row .height.low {
+    color: var(--neap);
+  }
+
+  .tide-card .moon-info {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .tide-card .moon-info svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .tide-card .fishing-score {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+  }
+  .tide-card .fishing-score .score-bar {
+    flex: 1;
+    height: 4px;
+    background: var(--dim);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .tide-card .fishing-score .score-bar .fill {
+    height: 100%;
+    background: var(--best);
+    border-radius: 2px;
+    transition: width 0.5s;
+  }
+
+  .loading {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+  }
+  .loading .spinner {
+    display: inline-block;
+    width: 30px;
+    height: 30px;
+    border: 3px solid var(--line);
+    border-top: 3px solid var(--gold);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 12px;
+  }
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  .saved-locations {
+    max-width: 1000px;
+    margin: 10px auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+  .saved-locations button {
+    background: var(--dim);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .saved-locations button:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  footer {
+    text-align: center;
+    padding: 20px;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.03em;
+  }
+
+  @media (max-width: 600px) {
+    .controls {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .controls select, .controls input {
+      width: 100%;
+    }
+    .stats {
+      grid-template-columns: 1fr 1fr;
+    }
+    #map {
+      height: 250px;
+    }
+    .search-container {
+      flex-direction: column;
+    }
+    .search-container input {
+      width: 100%;
+    }
+    .notification {
+      top: 10px;
+      padding: 12px 16px;
+      flex-direction: column;
+      text-align: center;
+    }
+    .notification .btn-group {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Notification -->
+<div class="notification" id="notification">
+  <div class="icon">📍</div>
+  <div class="message" id="notificationMessage">
+    <strong>Location access needed</strong><br>
+    Please enable location to get real-time tide predictions
+  </div>
+  <div class="btn-group">
+    <button class="btn-primary" id="notifEnableBtn">Enable Location</button>
+    <button class="btn-secondary" id="notifDismissBtn">Dismiss</button>
+    <button class="btn-close" id="notifCloseBtn">✕</button>
+  </div>
+</div>
+
+<header>
+  <h1>🌊 Real-Time Tide Table</h1>
+  <p>Live Location • Moon Phase Tides • Spring & Neap Tides • Best Fishing Times</p>
+</header>
+
+<div class="controls">
+  <div>
+    <label>📍 Location</label>
+    <select id="locationSelect">
+      <option value="auto">📍 Use My Location (Auto)</option>
+      <option value="cox">Cox's Bazar, Bangladesh</option>
+      <option value="saint">Saint Martin's Island</option>
+      <option value="kuakata">Kuakata, Bangladesh</option>
+      <option value="miami">Miami, USA</option>
+      <option value="sydney">Sydney, Australia</option>
+      <option value="london">London, UK</option>
+      <option value="tokyo">Tokyo, Japan</option>
+    </select>
+  </div>
+  <div>
+    <label>📅 Year</label>
+    <input type="number" id="yearInput" min="2020" max="2030">
+  </div>
+  <div>
+    <label>📆 Month</label>
+    <select id="monthSelect">
+      <option value="0">January</option>
+      <option value="1">February</option>
+      <option value="2">March</option>
+      <option value="3">April</option>
+      <option value="4">May</option>
+      <option value="5">June</option>
+      <option value="6">July</option>
+      <option value="7">August</option>
+      <option value="8">September</option>
+      <option value="9">October</option>
+      <option value="10">November</option>
+      <option value="11">December</option>
+    </select>
+  </div>
+  <button id="generateBtn">Generate Tide Table</button>
+  <div class="location-status" id="locationStatus">
+    <span class="dot inactive" id="locationDot"></span>
+    <span id="locationText">Waiting for location...</span>
+  </div>
+</div>
+
+<!-- Search Bar -->
+<div class="search-container">
+  <input type="text" id="searchInput" placeholder="Search for a city or location..." />
+  <button id="searchBtn">🔍 Search</button>
+</div>
+<div class="search-results" id="searchResults"></div>
+
+<div class="saved-locations" id="savedLocations"></div>
+
+<div class="stats" id="statsContainer">
+  <div class="stat-card">
+    <div class="label">📍 Your Location</div>
+    <div class="value location" id="locationDisplay">-</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">🌙 Current Moon Phase</div>
+    <div class="value" id="moonPhaseDisplay">-</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">🌊 Spring Tides This Month</div>
+    <div class="value spring" id="springCount">0</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">🌊 Neap Tides This Month</div>
+    <div class="value neap" id="neapCount">0</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">🎣 Best Fishing Days</div>
+    <div class="value best" id="bestDaysCount">0</div>
+  </div>
+</div>
+
+<div class="legend">
+  <span class="legend-item"><span class="legend-dot spring"></span> Spring Tide (Highest/Lowest)</span>
+  <span class="legend-item"><span class="legend-dot neap"></span> Neap Tide (Smallest Range)</span>
+  <span class="legend-item"><span class="legend-dot best"></span> Best Fishing/Surfing Day</span>
+</div>
+
+<div class="moon-phase-indicator" id="moonIndicator">
+  <div id="moonSVGContainer"></div>
+  <div class="info">
+    <div class="phase-name" id="phaseName">-</div>
+    <div class="detail" id="phaseDetail">-</div>
+  </div>
+</div>
+
+<div class="map-container">
+  <div id="map"></div>
+</div>
+
+<main id="tideContainer">
+  <div class="loading">
+    <div class="spinner"></div>
+    <p>Loading tide data...</p>
+  </div>
+</main>
+
+<footer>
+  <p>📍 Using real-time geolocation • Tide predictions are approximate • <span id="footerLocation">-</span></p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ===== CONSTANTS =====
+const SYNODIC = 29.530588861;
+const REF_NEW_MOON = Date.UTC(2000, 0, 6, 18, 14, 0);
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const STORAGE_KEY = 'savedLocations';
+
+// ===== LOCATION DATABASE =====
+const LOCATIONS = {
+  cox: { name: "Cox's Bazar", lat: 21.4272, lng: 91.9824, tideOffset: 0.8, amplitude: 3.2 },
+  saint: { name: "Saint Martin's", lat: 20.6132, lng: 92.3258, tideOffset: 0.6, amplitude: 2.8 },
+  kuakata: { name: "Kuakata", lat: 21.8167, lng: 90.1167, tideOffset: 0.7, amplitude: 2.9 },
+  miami: { name: "Miami", lat: 25.7617, lng: -80.1918, tideOffset: 0.3, amplitude: 0.8 },
+  sydney: { name: "Sydney", lat: -33.8688, lng: 151.2093, tideOffset: 0.5, amplitude: 1.5 },
+  london: { name: "London", lat: 51.5074, lng: -0.1278, tideOffset: 0.2, amplitude: 6.5 },
+  tokyo: { name: "Tokyo", lat: 35.6762, lng: 139.6503, tideOffset: 0.4, amplitude: 1.2 }
+};
+
+// ===== REAL-TIME LOCATION =====
+let userLocation = null;
+let userLocationName = "Unknown";
+let mapInstance = null;
+let mapMarker = null;
+
+function getLocation() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("Geolocation not supported"));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        userLocation = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude
+        };
+        resolve(userLocation);
+      },
+      (error) => {
+        reject(error);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  });
+}
+
+function findNearestLocation(lat, lng) {
+  let nearest = null;
+  let minDist = Infinity;
+  for (const [key, loc] of Object.entries(LOCATIONS)) {
+    const dist = Math.sqrt(Math.pow(lat - loc.lat, 2) + Math.pow(lng - loc.lng, 2));
+    if (dist < minDist) {
+      minDist = dist;
+      nearest = { key, ...loc };
+    }
+  }
+  return nearest;
+}
+
+// ===== REVERSE GEOCODING (OpenStreetMap Nominatim) =====
+async function reverseGeocode(lat, lng) {
+  try {
+    const response = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10&accept-language=en`
+    );
+    const data = await response.json();
+    if (data && data.display_name) {
+      const parts = data.display_name.split(',');
+      const city = parts[0] || data.display_name;
+      return city.trim();
+    }
+    return null;
+  } catch (error) {
+    console.error('Reverse geocoding error:', error);
+    return null;
+  }
+}
+
+// ===== FORWARD GEOCODING (Search) =====
+async function searchLocation(query) {
+  try {
+    const response = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=10&addressdetails=1`
+    );
+    const data = await response.json();
+    return data.map(item => ({
+      name: item.display_name.split(',')[0] || item.display_name,
+      fullName: item.display_name,
+      lat: parseFloat(item.lat),
+      lng: parseFloat(item.lon),
+      type: item.type,
+      class: item.class
+    }));
+  } catch (error) {
+    console.error('Search error:', error);
+    return [];
+  }
+}
+
+// ===== CORE FUNCTIONS =====
+function phaseOf(y, m, d) {
+  const t = Date.UTC(y, m, d, 12, 0, 0);
+  const diffDays = (t - REF_NEW_MOON) / 86400000;
+  let p = (diffDays % SYNODIC) / SYNODIC;
+  if (p < 0) p += 1;
+  return p;
+}
+
+function illum(p) {
+  return (1 - Math.cos(p * 2 * Math.PI)) / 2;
+}
+
+function getPhaseName(p) {
+  if (p < 0.03 || p >= 0.97) return "New Moon 🌑";
+  if (p >= 0.47 && p <= 0.53) return "Full Moon 🌕";
+  if (p < 0.25) return "Waxing Crescent 🌒";
+  if (p < 0.47) return "Waxing Gibbous 🌔";
+  if (p < 0.75) return "Waning Gibbous 🌖";
+  return "Waning Crescent 🌘";
+}
+
+function moonPath(phase, r) {
+  const theta = phase * 2 * Math.PI;
+  const sweep1 = phase < 0.5 ? 1 : 0;
+  const rxSigned = r * Math.cos(theta);
+  const rx = Math.abs(rxSigned);
+  const sweep2 = rxSigned > 0 ? 1 - sweep1 : sweep1;
+  return `M 0 ${-r} A ${r} ${r} 0 0 ${sweep1} 0 ${r} A ${rx} ${r} 0 0 ${sweep2} 0 ${-r}`;
+}
+
+function moonSVG(phase, size = 26) {
+  const r = size / 2;
+  const path = moonPath(phase, r);
+  return `<svg viewBox="${-r} ${-r} ${size} ${size}" width="${size}" height="${size}">
+    <circle cx="0" cy="0" r="${r}" fill="var(--dim)" stroke="var(--line)" stroke-width="0.6"/>
+    <path d="${path}" fill="var(--bright)"/>
+  </svg>`;
+}
+
+function tideHeight(phase, location, dayOffset = 0) {
+  const loc = typeof location === 'string' ? LOCATIONS[location] : location;
+  if (!loc) return 0;
+  const lunarFactor = 0.5 + 0.5 * Math.cos(phase * 2 * Math.PI);
+  const solarFactor = 0.5 + 0.5 * Math.cos((phase + 0.5) * 2 * Math.PI);
+  const tide = loc.amplitude * (lunarFactor * 0.7 + solarFactor * 0.3);
+  const offset = loc.tideOffset + Math.sin(dayOffset * 0.5) * 0.2;
+  return tide + offset;
+}
+
+function predictTides(year, month, location) {
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const results = [];
+  let springCount = 0;
+  let neapCount = 0;
+  let bestDays = 0;
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const p = phaseOf(year, month, d);
+    const ill = illum(p);
+    const baseHeight = tideHeight(p, location, d);
+    
+    const highTide = baseHeight + 0.3;
+    const lowTide = baseHeight - 0.3;
+    const range = highTide - lowTide;
+    
+    let tideType = 'normal';
+    if (range > 0.8) { tideType = 'spring'; springCount++; }
+    else if (range < 0.3) { tideType = 'neap'; neapCount++; }
+    
+    const moonScore = ill * 100;
+    const tideScore = Math.min(range * 100, 100);
+    const fishingScore = Math.round((moonScore * 0.4 + tideScore * 0.6));
+    
+    let isBest = fishingScore > 70;
+    if (isBest) bestDays++;
+
+    const times = [];
+    for (let h = 0; h < 24; h += 6) {
+      const tideHeightAtHour = baseHeight + 0.3 * Math.sin((h + d) * 0.5);
+      times.push({
+        time: `${String(h).padStart(2, '0')}:00`,
+        height: tideHeightAtHour.toFixed(2),
+        type: tideHeightAtHour > baseHeight ? 'high' : 'low'
+      });
+    }
+
+    results.push({
+      day: d,
+      date: new Date(Date.UTC(year, month, d)),
+      phase: p,
+      illumination: ill,
+      phaseName: getPhaseName(p),
+      highTide: highTide.toFixed(2),
+      lowTide: lowTide.toFixed(2),
+      range: range.toFixed(2),
+      tideType: tideType,
+      fishingScore: fishingScore,
+      isBest: isBest,
+      times: times
+    });
+  }
+
+  return {
+    days: results,
+    springCount,
+    neapCount,
+    bestDays
+  };
+}
+
+// ===== SAVED LOCATIONS =====
+function getSavedLocations() {
+  try {
+    const data = localStorage.getItem(STORAGE_KEY);
+    return data ? JSON.parse(data) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocation(name, lat, lng) {
+  const saved = getSavedLocations();
+  const exists = saved.some(loc => loc.lat === lat && loc.lng === lng);
+  if (!exists) {
+    saved.push({ name, lat, lng });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    renderSavedLocations();
+  }
+}
+
+function removeSavedLocation(index) {
+  const saved = getSavedLocations();
+  saved.splice(index, 1);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+  renderSavedLocations();
+}
+
+function renderSavedLocations() {
+  const container = document.getElementById('savedLocations');
+  const saved = getSavedLocations();
+  if (saved.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+  container.innerHTML = saved.map((loc, i) => 
+    `<button onclick="loadSavedLocation(${i})">📍 ${loc.name}</button>
+     <button onclick="removeSavedLocation(${i})" style="color:var(--spring);font-size:8px;">✕</button>`
+  ).join(' ');
+}
+
+function loadSavedLocation(index) {
+  const saved = getSavedLocations();
+  const loc = saved[index];
+  if (loc) {
+    const customLoc = { 
+      name: loc.name, 
+      lat: loc.lat, 
+      lng: loc.lng, 
+      tideOffset: 0.5, 
+      amplitude: 1.5 
+    };
+    const now = new Date();
+    renderTideTable(now.getFullYear(), now.getMonth(), customLoc, loc.name);
+    updateMap(loc.lat, loc.lng, loc.name);
+    document.getElementById('locationSelect').value = 'auto';
+    hideNotification();
+  }
+}
+
+// ===== NOTIFICATION =====
+function showNotification(message, type = 'info') {
+  const notification = document.getElementById('notification');
+  const msgEl = document.getElementById('notificationMessage');
+  const icon = notification.querySelector('.icon');
+  
+  notification.className = 'notification show';
+  msgEl.innerHTML = message;
+  
+  if (type === 'location') {
+    icon.textContent = '📍';
+    document.getElementById('notifEnableBtn').style.display = 'inline-block';
+    document.getElementById('notifDismissBtn').style.display = 'inline-block';
+  } else {
+    icon.textContent = 'ℹ️';
+    document.getElementById('notifEnableBtn').style.display = 'none';
+    document.getElementById('notifDismissBtn').style.display = 'none';
+  }
+}
+
+function hideNotification() {
+  document.getElementById('notification').className = 'notification';
+}
+
+// ===== MAP FUNCTIONS =====
+function initMap(lat = 21.4272, lng = 91.9824, name = "Cox's Bazar") {
+  if (!mapInstance) {
+    mapInstance = L.map('map').setView([lat, lng], 10);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors',
+      maxZoom: 18
+    }).addTo(mapInstance);
+  } else {
+    mapInstance.setView([lat, lng], 10);
+  }
+  
+  if (mapMarker) {
+    mapMarker.setLatLng([lat, lng]);
+  } else {
+    mapMarker = L.marker([lat, lng], { draggable: true }).addTo(mapInstance);
+    mapMarker.on('dragend', function() {
+      const pos = mapMarker.getLatLng();
+      const customLoc = { 
+        name: 'Custom Location', 
+        lat: pos.lat, 
+        lng: pos.lng, 
+        tideOffset: 0.5, 
+        amplitude: 1.5 
+      };
+      const now = new Date();
+      renderTideTable(now.getFullYear(), now.getMonth(), customLoc, 'Custom Location');
+      reverseGeocode(pos.lat, pos.lng).then(city => {
+        if (city) {
+          const updatedLoc = { ...customLoc, name: city };
+          renderTideTable(now.getFullYear(), now.getMonth(), updatedLoc, city);
+          saveLocation(city, pos.lat, pos.lng);
+        }
+      });
+    });
+  }
+  mapMarker.bindPopup(`📍 ${name}<br>Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`).openPopup();
+}
+
+function updateMap(lat, lng, name) {
+  if (mapInstance) {
+    mapInstance.setView([lat, lng], 10);
+    if (mapMarker) {
+      mapMarker.setLatLng([lat, lng]);
+      mapMarker.bindPopup(`📍 ${name}<br>Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`).openPopup();
+    }
+  }
+}
+
+// ===== RENDER FUNCTIONS =====
+function renderTideTable(year, month, location, locationName) {
+  const data = predictTides(year, month, location);
+  const container = document.getElementById('tideContainer');
+  
+  document.getElementById('springCount').textContent = data.springCount;
+  document.getElementById('neapCount').textContent = data.neapCount;
+  document.getElementById('bestDaysCount').textContent = data.bestDays;
+  document.getElementById('locationDisplay').textContent = locationName || LOCATIONS[location]?.name || 'Custom Location';
+
+  const today = new Date();
+  const p = phaseOf(year, month, today.getDate() > new Date(year, month, 1).getDate() ? today.getDate() : 1);
+  document.getElementById('moonPhaseDisplay').textContent = getPhaseName(p);
+  document.getElementById('moonSVGContainer').innerHTML = moonSVG(p, 48);
+  document.getElementById('phaseName').textContent = getPhaseName(p);
+  document.getElementById('phaseDetail').textContent = `Illumination: ${Math.round(illum(p) * 100)}%`;
+
+  let html = '<div class="tide-grid">';
+  
+  data.days.forEach(day => {
+    let cardClass = 'tide-card';
+    let badge = '';
+    if (day.tideType === 'spring') {
+      cardClass += ' spring-tide';
+      badge = '<span class="badge spring">Spring Tide</span>';
+    } else if (day.tideType === 'neap') {
+      cardClass += ' neap-tide';
+      badge = '<span class="badge neap">Neap Tide</span>';
+    }
+    if (day.isBest) {
+      cardClass += ' best-day';
+      badge += ' <span class="badge best">Best Day</span>';
+    }
+
+    const dateStr = `${MONTHS[month]} ${day.day}, ${year}`;
+    const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][day.date.getUTCDay()];
+
+    html += `
+      <div class="${cardClass}">
+        <div class="date-header">
+          <span class="date">${weekday}, ${dateStr}</span>
+          <div>${badge}</div>
+        </div>
+        <div class="tide-row">
+          <span class="time">High Tide</span>
+          <span class="height high">${day.highTide}m</span>
+        </div>
+        <div class="tide-row">
+          <span class="time">Low Tide</span>
+          <span class="height low">${day.lowTide}m</span>
+        </div>
+        <div class="tide-row" style="border-bottom: none;">
+          <span class="time">Range</span>
+          <span style="font-weight:500;">${day.range}m</span>
+        </div>
+        <div class="moon-info">
+          <span>${day.phaseName}</span>
+          ${moonSVG(day.phase, 24)}
+        </div>
+        <div class="fishing-score">
+          <span>🎣 ${day.fishingScore}%</span>
+          <div class="score-bar">
+            <div class="fill" style="width: ${day.fishingScore}%;"></div>
+          </div>
+        </div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;">
+          ${day.times.slice(0,4).map(t => 
+            `<span>${t.time} ${t.height}m ${t.type === 'high' ? '↑' : '↓'}</span>`
+          ).join(' • ')}
+        </div>
+      </div>
+    `;
+  });
+
+  html += '</div>';
+  container.innerHTML = html;
+  document.getElementById('footerLocation').textContent = locationName || LOCATIONS[location]?.name || 'Custom Location';
+}
+
+// ===== LOCATION HANDLING =====
+async function updateLocation(showNotif = true) {
+  const statusDot = document.getElementById('locationDot');
+  const statusText = document.getElementById('locationText');
+  
+  statusDot.className = 'dot searching';
+  statusText.textContent = 'Getting location...';
+  
+  try {
+    const pos = await getLocation();
+    statusDot.className = 'dot active';
+    statusText.textContent = `📍 ${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}`;
+    
+    const cityName = await reverseGeocode(pos.lat, pos.lng);
+    const nearest = findNearestLocation(pos.lat, pos.lng);
+    let displayName = cityName || nearest?.name || 'Custom Location';
+    
+    if (cityName && nearest) {
+      displayName = `${cityName}`;
+    }
+    
+    statusText.textContent += ` (${displayName})`;
+    userLocationName = displayName;
+    
+    if (cityName) {
+      saveLocation(cityName, pos.lat, pos.lng);
+    }
+    
+    updateMap(pos.lat, pos.lng, displayName);
+    hideNotification();
+    
+    return { 
+      lat: pos.lat, 
+      lng: pos.lng, 
+      name: displayName, 
+      tideOffset: nearest?.tideOffset || 0.5, 
+      amplitude: nearest?.amplitude || 1.5 
+    };
+  } catch (error) {
+    statusDot.className = 'dot inactive';
+    statusText.textContent = '⚠️ Location unavailable';
+    
+    if (showNotif) {
+      showNotification(`
+        <strong>📍 Location access needed</strong><br>
+        Please enable location services to get real-time tide predictions for your area.
+        You can also search for a location manually below.
+      `, 'location');
+    }
+    
+    return null;
+  }
+}
+
+// ===== MAIN GENERATE FUNCTION =====
+async function generateTideTable() {
+  const year = parseInt(document.getElementById('yearInput').value);
+  const month = parseInt(document.getElementById('monthSelect').value);
+  const locationChoice = document.getElementById('locationSelect').value;
+  
+  let location;
+  let locationName;
+  
+  if (locationChoice === 'auto') {
+    const loc = await updateLocation(true);
+    if (loc) {
+      location = loc;
+      locationName = loc.name;
+    } else {
+      location = 'cox';
+      locationName = LOCATIONS.cox.name;
+      initMap(LOCATIONS.cox.lat, LOCATIONS.cox.lng, LOCATIONS.cox.name);
+    }
+  } else {
+    location = locationChoice;
+    locationName = LOCATIONS[locationChoice].name;
+    const loc = LOCATIONS[locationChoice];
+    initMap(loc.lat, loc.lng, loc.name);
+    hideNotification();
+  }
+  
+  renderTideTable(year, month, location, locationName);
+}
+
+// ===== SEARCH FUNCTION =====
+async function performSearch() {
+  const query = document.getElementById('searchInput').value.trim();
+  const resultsContainer = document.getElementById('searchResults');
+  
+  if (!query) {
+    resultsContainer.className = 'search-results';
+    resultsContainer.innerHTML = '';
+    return;
+  }
+  
+  resultsContainer.innerHTML = '<div class="loading" style="padding:20px;"><div class="spinner"></div><p>Searching...</p></div>';
+  resultsContainer.className = 'search-results show';
+  
+  try {
+    const results = await searchLocation(query);
+    
+    if (results.length === 0) {
+      resultsContainer.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);">No results found</div>';
+      return;
+    }
+    
+    resultsContainer.innerHTML = results.map(result => `
+      <div class="result-item" onclick="selectSearchResult(${result.lat}, ${result.lng}, '${result.name.replace(/'/g, "\\'")}')">
+        <div>
+          <div class="name">📍 ${result.name}</div>
+          <div class="coords">${result.fullName || result.name}</div>
+        </div>
+        <div class="distance">${result.type || 'location'}</div>
+      </div>
+    `).join('');
+  } catch (error) {
+    resultsContainer.innerHTML = '<div style="padding:20px;text-align:center;color:var(--danger);">Error searching. Please try again.</div>';
+  }
+}
+
+function selectSearchResult(lat, lng, name) {
+  const customLoc = { 
+    name: name, 
+    lat: lat, 
+    lng: lng, 
+    tideOffset: 0.5, 
+    amplitude: 1.5 
+  };
+  const now = new Date();
+  renderTideTable(now.getFullYear(), now.getMonth(), customLoc, name);
+  updateMap(lat, lng, name);
+  saveLocation(name, lat, lng);
+  document.getElementById('searchResults').className = 'search-results';
+  document.getElementById('searchInput').value = name;
+  hideNotification();
+}
+
+// ===== EVENT LISTENERS =====
+document.getElementById('generateBtn').addEventListener('click', generateTideTable);
+document.getElementById('searchBtn').addEventListener('click', performSearch);
+document.getElementById('searchInput').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') performSearch();
+});
+
+// Notification buttons
+document.getElementById('notifEnableBtn').addEventListener('click', async () => {
+  hideNotification();
+  await generateTideTable();
+});
+document.getElementById('notifDismissBtn').addEventListener('click', () => {
+  hideNotification();
+});
+document.getElementById('notifCloseBtn').addEventListener('click', () => {
+  hideNotification();
+});
+
+// ===== INITIAL LOAD =====
+const now = new Date();
+document.getElementById('yearInput').value = now.getFullYear();
+document.getElementById('monthSelect').value = now.getMonth();
+
+renderSavedLocations();
+
+(async function init() {
+  initMap();
+  const loc = await updateLocation(true);
+  if (loc) {
+    renderTideTable(now.getFullYear(), now.getMonth(), loc, loc.name);
+  } else {
+    renderTideTable(now.getFullYear(), now.getMonth(), 'cox', LOCATIONS.cox.name);
+    initMap(LOCATIONS.cox.lat, LOCATIONS.cox.lng, LOCATIONS.cox.name);
+  }
+})();
+</script>
+</body>
+</html>    font-size: 13px;
     cursor: pointer;
     transition: opacity 0.2s;
   }
